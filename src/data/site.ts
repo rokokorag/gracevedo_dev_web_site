@@ -1,4 +1,3 @@
-import type { ImageMetadata } from "astro";
 import { siBehance, siGithub, siInstagram, siX } from "simple-icons";
 import portrait from "../assets/portrait/rodrigo.webp";
 import badgePortrait from "../assets/portrait/rodrigo-badge.webp";
