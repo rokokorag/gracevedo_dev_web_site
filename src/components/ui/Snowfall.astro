@@ -1,0 +1,340 @@
+---
+// Decorative snowfall over the whole viewport. Flakes in the foreground settle
+// on the top edge of any element marked `data-snow-catch` and pile up there.
+// Now and then a flake is a little corgi face, tumbling slowly as it falls.
+// Elements marked `data-snow-clear` are never covered by snow.
+// Skipped entirely with prefers-reduced-motion; the page never depends on it.
+---
+
+<canvas
+  data-snow
+  aria-hidden="true"
+  class="pointer-events-none fixed inset-0 z-40 size-full"></canvas>
+
+<script>
+  const canvas = document.querySelector<HTMLCanvasElement>("[data-snow]");
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const ctx = canvas?.getContext("2d");
+
+  // Pile geometry, in CSS pixels.
+  const COLUMN = 3;
+  const MAX_PILE = 16;
+  const CORNER = 18; // the pile thins out over the card's rounded corners
+  const CORGI_CHANCE = 0.04; // share of flakes drawn as a corgi face
+
+  type Flake = {
+    x: number;
+    y: number;
+    r: number;
+    speed: number;
+    sway: number;
+    freq: number;
+    phase: number;
+    alpha: number;
+    // Only foreground flakes land; the rest drift behind the cards.
+    lands: boolean;
+    corgi: boolean;
+    angle: number;
+    spin: number;
+  };
+
+  type Catcher = { el: HTMLElement; width: number; heights: Float32Array };
+
+  if (canvas && ctx) {
+    let width = 0;
+    let height = 0;
+    let frame = 0;
+    let last = 0;
+    let time = 0;
+    const flakes: Flake[] = [];
+    const catchers: Catcher[] = Array.from(
+      document.querySelectorAll<HTMLElement>("[data-snow-catch]"),
+      (el) => ({ el, width: 0, heights: new Float32Array(0) }),
+    );
+    const clear = document.querySelectorAll<HTMLElement>("[data-snow-clear]");
+
+    // A soft round sprite, drawn once and scaled per flake.
+    const sprite = document.createElement("canvas");
+    sprite.width = sprite.height = 32;
+    const sctx = sprite.getContext("2d")!;
+    const glow = sctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+    glow.addColorStop(0, "rgba(255,255,255,1)");
+    glow.addColorStop(0.45, "rgba(255,255,255,0.85)");
+    glow.addColorStop(1, "rgba(255,255,255,0)");
+    sctx.fillStyle = glow;
+    sctx.fillRect(0, 0, 32, 32);
+
+    // A corgi face on a 128px sprite: pointy ears, white blaze and muzzle.
+    const corgi = document.createElement("canvas");
+    corgi.width = corgi.height = 128;
+    const c2 = corgi.getContext("2d")!;
+    const ellipse = (
+      x: number,
+      y: number,
+      rx: number,
+      ry: number,
+      fill: string,
+    ) => {
+      c2.beginPath();
+      c2.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      c2.fillStyle = fill;
+      c2.fill();
+    };
+    const triangle = (pts: number[], fill: string) => {
+      c2.beginPath();
+      c2.moveTo(pts[0], pts[1]);
+      c2.lineTo(pts[2], pts[3]);
+      c2.lineTo(pts[4], pts[5]);
+      c2.closePath();
+      c2.lineJoin = "round";
+      c2.lineWidth = 12;
+      c2.strokeStyle = fill;
+      c2.fillStyle = fill;
+      c2.fill();
+      c2.stroke();
+    };
+    // Soft snowy halo so it still reads as a snowflake on the dark page.
+    c2.shadowColor = "rgba(255,255,255,0.55)";
+    c2.shadowBlur = 10;
+    triangle([22, 64, 19, 16, 58, 36], "#d97f2e");
+    triangle([106, 64, 109, 16, 70, 36], "#d97f2e");
+    ellipse(64, 74, 46, 36, "#e8953f");
+    c2.shadowBlur = 0;
+    triangle([31, 54, 29, 29, 49, 41], "#f5b8a6");
+    triangle([97, 54, 99, 29, 79, 41], "#f5b8a6");
+    ellipse(64, 62, 7, 20, "#fff8f0"); // blaze
+    ellipse(64, 95, 31, 17, "#fff8f0"); // muzzle
+    ellipse(40, 86, 7, 4.5, "rgba(244,140,140,0.45)"); // cheeks
+    ellipse(88, 86, 7, 4.5, "rgba(244,140,140,0.45)");
+    ellipse(47, 70, 5, 5.5, "#2b1d14"); // eyes
+    ellipse(81, 70, 5, 5.5, "#2b1d14");
+    ellipse(48.6, 68, 1.7, 1.7, "#ffffff");
+    ellipse(82.6, 68, 1.7, 1.7, "#ffffff");
+    ellipse(64, 86, 7, 5, "#1f1410"); // nose
+    c2.beginPath(); // smile
+    c2.moveTo(64, 90);
+    c2.quadraticCurveTo(58, 99, 53, 95);
+    c2.moveTo(64, 90);
+    c2.quadraticCurveTo(70, 99, 75, 95);
+    c2.lineWidth = 2.4;
+    c2.lineCap = "round";
+    c2.strokeStyle = "#1f1410";
+    c2.stroke();
+
+    const reset = (f: Flake, fromTop: boolean) => {
+      const depth = Math.random() ** 1.6; // mostly small, distant flakes
+      f.r = 1 + depth * 2.6;
+      f.speed = 16 + depth * 44;
+      f.sway = 6 + Math.random() * 18;
+      f.freq = 0.3 + Math.random() * 0.7;
+      f.phase = Math.random() * Math.PI * 2;
+      f.alpha = 0.3 + depth * 0.6;
+      f.lands = depth > 0.35;
+      f.corgi = Math.random() < CORGI_CHANCE;
+      f.angle = (Math.random() - 0.5) * 0.8;
+      f.spin = (Math.random() - 0.5) * 0.9;
+      if (f.corgi) {
+        // Bigger, slower and never settling, so the piles stay pure snow.
+        f.r = 11 + Math.random() * 5;
+        f.speed = 20 + Math.random() * 14;
+        f.alpha = 0.95;
+        f.lands = false;
+      }
+      f.x = Math.random() * width;
+      f.y = fromTop
+        ? -10 - f.r * 2 - Math.random() * 40
+        : Math.random() * height;
+    };
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const target = Math.round(
+        Math.min(150, Math.max(40, (width * height) / 9000)),
+      );
+      while (flakes.length < target) {
+        const f = {} as Flake;
+        reset(f, false);
+        flakes.push(f);
+      }
+      flakes.length = target;
+    };
+
+    // Keeps each pile's columns in step with its element's width, resampling
+    // the snow already there when the layout changes.
+    const syncCatcher = (c: Catcher, rectWidth: number) => {
+      if (Math.abs(rectWidth - c.width) < 1) return;
+      const count = Math.max(2, Math.ceil(rectWidth / COLUMN) + 1);
+      const next = new Float32Array(count);
+      if (c.heights.length) {
+        for (let i = 0; i < count; i++) {
+          const src = (i / (count - 1)) * (c.heights.length - 1);
+          next[i] = c.heights[Math.round(src)];
+        }
+      }
+      c.heights = next;
+      c.width = rectWidth;
+    };
+
+    const ceiling = (i: number, count: number) => {
+      const edge = Math.min(i, count - 1 - i) * COLUMN;
+      const t = Math.min(1, edge / CORNER);
+      return MAX_PILE * t * t * (3 - 2 * t); // smoothstep taper at both ends
+    };
+
+    // Each flake leaves a soft, wide mound rather than a spike.
+    const deposit = (c: Catcher, col: number, amount: number) => {
+      const h = c.heights;
+      for (let d = -7; d <= 7; d++) {
+        const i = col + d;
+        if (i < 0 || i >= h.length) continue;
+        const add = amount * Math.exp(-(d * d) / 12);
+        h[i] = Math.min(ceiling(i, h.length), h[i] + add);
+      }
+    };
+
+    // A little diffusion every frame lets bumps slump into a smooth drift.
+    const settle = (c: Catcher) => {
+      const h = c.heights;
+      let prev = h[0];
+      for (let i = 1; i < h.length - 1; i++) {
+        const current = h[i];
+        const next = current + 0.12 * (prev + h[i + 1] - 2 * current);
+        h[i] = Math.min(ceiling(i, h.length), Math.max(0, next));
+        prev = current;
+      }
+    };
+
+    const drawPile = (c: Catcher, rect: DOMRect) => {
+      const h = c.heights;
+      if (!h.some((v) => v > 0.2)) return;
+      const top = rect.top + 1;
+      const xAt = (i: number) => rect.left + (i / (h.length - 1)) * rect.width;
+
+      ctx.beginPath();
+      ctx.moveTo(xAt(0), top);
+      for (let i = 0; i < h.length - 1; i++) {
+        const mx = (xAt(i) + xAt(i + 1)) / 2;
+        const my = top - (h[i] + h[i + 1]) / 2;
+        ctx.quadraticCurveTo(xAt(i), top - h[i], mx, my);
+      }
+      ctx.lineTo(xAt(h.length - 1), top);
+      ctx.closePath();
+
+      const fill = ctx.createLinearGradient(0, top - MAX_PILE, 0, top);
+      fill.addColorStop(0, "rgba(255,255,255,0.97)");
+      fill.addColorStop(1, "rgba(214,222,235,0.92)");
+      ctx.save();
+      ctx.shadowColor = "rgba(255,255,255,0.35)";
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.restore();
+    };
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - (last || now)) / 1000);
+      last = now;
+      time += dt;
+      const wind = Math.sin(time * 0.13) * 10 + Math.sin(time * 0.37) * 4;
+
+      const rects = catchers.map((c) => {
+        const rect = c.el.getBoundingClientRect();
+        syncCatcher(c, rect.width);
+        return rect;
+      });
+
+      ctx.clearRect(0, 0, width, height);
+
+      for (const f of flakes) {
+        const prevY = f.y;
+        f.y += f.speed * dt;
+        f.x +=
+          (wind * (f.r / 3.6) +
+            Math.cos(time * f.freq + f.phase) * f.sway * 0.5) *
+          dt;
+
+        if (f.lands) {
+          for (let k = 0; k < catchers.length; k++) {
+            const rect = rects[k];
+            const c = catchers[k];
+            if (rect.width === 0 || f.x < rect.left || f.x > rect.right)
+              continue;
+            const col = Math.round(
+              ((f.x - rect.left) / rect.width) * (c.heights.length - 1),
+            );
+            const surface = rect.top - c.heights[col] + f.r * 0.5;
+            // Crossed the pile's surface this frame (with slack for scrolling).
+            if (prevY <= surface + 2 && f.y >= surface && f.y - surface < 24) {
+              deposit(c, col, f.r * 1.8);
+              reset(f, true);
+              break;
+            }
+          }
+        }
+
+        if (f.y > height + 10 + f.r * 2) reset(f, true);
+        if (f.x < -20) f.x += width + 40;
+        else if (f.x > width + 20) f.x -= width + 40;
+
+        ctx.globalAlpha = f.alpha;
+        if (f.corgi) {
+          // Gentle back-and-forth tumble rather than a full spin.
+          f.angle += f.spin * dt;
+          if (Math.abs(f.angle) > 0.6) f.spin = -f.spin;
+          const size = f.r * 2;
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.rotate(f.angle);
+          ctx.drawImage(corgi, -size / 2, -size / 2, size, size);
+          ctx.restore();
+        } else {
+          const size = f.r * 2.6;
+          ctx.drawImage(sprite, f.x - size / 2, f.y - size / 2, size, size);
+        }
+      }
+      ctx.globalAlpha = 1;
+
+      catchers.forEach((c, k) => {
+        const rect = rects[k];
+        settle(c);
+        if (rect.bottom > -MAX_PILE && rect.top < height + MAX_PILE)
+          drawPile(c, rect);
+      });
+
+      // Snow passes behind anything that must stay unobstructed (the CoDi QR),
+      // so a flake can never get in the way of a scan.
+      for (const el of clear) {
+        const r = el.getBoundingClientRect();
+        if (r.bottom > 0 && r.top < height)
+          ctx.clearRect(r.left, r.top, r.width, r.height);
+      }
+
+      frame = requestAnimationFrame(tick);
+    };
+
+    const start = () => {
+      if (frame) return;
+      resize();
+      last = 0;
+      frame = requestAnimationFrame(tick);
+    };
+
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      ctx.clearRect(0, 0, width, height);
+    };
+
+    window.addEventListener("resize", () => frame && resize());
+    reducedMotion.addEventListener("change", () =>
+      reducedMotion.matches ? stop() : start(),
+    );
+    if (!reducedMotion.matches) start();
+  }
+</script>

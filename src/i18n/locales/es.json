@@ -220,6 +220,64 @@
     "home": "Volver al inicio",
     "contact": "Contáctame"
   },
+  "support": {
+    "metaTitle": "Invítame un café",
+    "eyebrow": "Apoya mi fotografía",
+    "title": "Invítame un *café*.",
+    "voluntary": "Las fotos son y seguirán siendo gratis, aportes o no. Cualquier aportación es completamente voluntaria y te la agradezco muchísimo 🙏🏼.",
+    "album": {
+      "cta": "Ver las fotos",
+      "source": "Álbum en Google Photos"
+    },
+    "amounts": {
+      "title": "Cantidades sugeridas",
+      "note": "O la cantidad que tú quieras: cualquier aportación suma.",
+      "currency": "MXN"
+    },
+    "codi": {
+      "title": "Con CoDi",
+      "text": "Escanea el código desde la app de tu banco.",
+      "qrAlt": "Código QR de CoDi para enviar una aportación a Rodrigo Acevedo",
+      "enlarge": "Ver en grande",
+      "download": "Descargar QR",
+      "close": "Cerrar",
+      "dialogTitle": "Código QR de CoDi",
+      "steps": [
+        "Abre la app de tu banco y entra a la opción de CoDi.",
+        "Escanea el código. Si estás en tu celular, descárgalo y elige la imagen desde tu galería.",
+        "Verifica que el beneficiario sea Rodrigo Acevedo, escribe la cantidad que quieras y confirma."
+      ],
+      "requirement": "Necesitas tener CoDi activado en tu app bancaria.",
+      "unavailable": "El código QR de CoDi estará disponible muy pronto. Mientras tanto puedes usar SPEI."
+    },
+    "spei": {
+      "title": "Con transferencia SPEI",
+      "text": "Desde la app o banca en línea de cualquier banco, haz una transferencia con estos datos.",
+      "bank": "Banco",
+      "beneficiary": "Beneficiario",
+      "clabe": "CLABE interbancaria",
+      "concept": "Concepto sugerido",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "copiedClabe": "CLABE copiada al portapapeles.",
+      "copiedConcept": "Concepto copiado al portapapeles.",
+      "copyFailed": "No se pudo copiar. Selecciona el texto y cópialo manualmente."
+    },
+    "privacy": "Esta página no procesa ni confirma pagos y no guarda ningún dato tuyo: tu aportación va directo de tu banco al mío.",
+    "thanks": "Gracias por apoyar mi *trabajo*.",
+    "campaigns": {
+      "posada-corgi-secta": {
+        "name": "Posada Corgi Secta",
+        "intro": [
+          "¡Hola, comunidad Corgi Secta! Qué posada tan bonita: cuernitos de reno, muchas colitas moviéndose y corgis posando como profesionales. Me encantó capturar esos momentos, y después de la fiesta me tomé el tiempo de elegir y revelar cada foto con cariño para que tengan un recuerdo bonito de sus peludos.",
+          "Si disfrutaste las fotos y te nace apoyar mi trabajo, puedes invitarme un café. Esto me ayuda a pagar el almacenamiento en línea donde viven los álbumes y suscripciones como Lightroom, entre otras herramientas que uso para revelar las fotografías."
+        ],
+        "description": "Fotos gratis de la Posada Corgi Secta. Si te gustaron, puedes invitarme un café por CoDi o SPEI. Totalmente voluntario.",
+        "photoAlt": "Corgi con una diadema de cuernos de reno rojos mirando a la cámara, con las patas sobre una roca volcánica",
+        "albumNote": "Todas las fotos de la posada, en alta resolución y gratis para descargar."
+      }
+    }
+  },
   "footer": {
     "rights": "Todos los derechos reservados.",
     "builtWith": "Hecho con Astro y Tailwind CSS."

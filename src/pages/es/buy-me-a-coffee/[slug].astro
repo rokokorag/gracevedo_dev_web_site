@@ -1,0 +1,15 @@
+---
+import SupportPage from "../../../components/pages/SupportPage.astro";
+import { campaigns } from "../../../data/support";
+
+export function getStaticPaths() {
+  return campaigns.map((campaign) => ({
+    params: { slug: campaign.slug },
+    props: { campaign },
+  }));
+}
+
+const { campaign } = Astro.props;
+---
+
+<SupportPage lang="es" campaign={campaign} />

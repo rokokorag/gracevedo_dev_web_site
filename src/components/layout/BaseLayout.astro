@@ -16,14 +16,26 @@ interface Props {
   description?: string;
   // Keeps the page out of search results and skips canonical/hreflang links.
   noindex?: boolean;
+  // Path after the locale prefix (e.g. "buy-me-a-coffee/x"), for the
+  // canonical, hreflang and og:url links. Defaults to the home page.
+  path?: string;
+  // Open Graph image other than the per-language default; `src` may be relative.
+  image?: {
+    src: string;
+    width: number;
+    height: number;
+    alt: string;
+    type: string;
+  };
 }
 
-const { lang, noindex = false } = Astro.props;
+const { lang, noindex = false, path = "", image } = Astro.props;
 const t = useTranslations(lang);
 const title = Astro.props.title ?? t.meta.title;
 const description = Astro.props.description ?? t.meta.description;
-const canonical = absoluteLocaleUrl(lang);
-const ogImage = new URL(`/og/og-${lang}.png`, Astro.site).href;
+const canonical = absoluteLocaleUrl(lang, path);
+const ogImage = new URL(image?.src ?? `/og/og-${lang}.png`, Astro.site).href;
+const ogImageAlt = image?.alt ?? t.meta.ogImageAlt;
 ---
 
 <!doctype html>
@@ -46,12 +58,16 @@ const ogImage = new URL(`/og/og-${lang}.png`, Astro.site).href;
         <>
           <link rel="canonical" href={canonical} />
           {locales.map((l) => (
-            <link rel="alternate" hreflang={l} href={absoluteLocaleUrl(l)} />
+            <link
+              rel="alternate"
+              hreflang={l}
+              href={absoluteLocaleUrl(l, path)}
+            />
           ))}
           <link
             rel="alternate"
             hreflang="x-default"
-            href={absoluteLocaleUrl(defaultLocale)}
+            href={absoluteLocaleUrl(defaultLocale, path)}
           />
         </>
       )
@@ -74,15 +90,15 @@ const ogImage = new URL(`/og/og-${lang}.png`, Astro.site).href;
         ))
     }
     <meta property="og:image" content={ogImage} />
-    <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={t.meta.ogImageAlt} />
+    <meta property="og:image:type" content={image?.type ?? "image/png"} />
+    <meta property="og:image:width" content={String(image?.width ?? 1200)} />
+    <meta property="og:image:height" content={String(image?.height ?? 630)} />
+    <meta property="og:image:alt" content={ogImageAlt} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
-    <meta name="twitter:image:alt" content={t.meta.ogImageAlt} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
 
     <script is:inline>
       // Entrance animations: `.reveal` elements only start hidden once JS runs,

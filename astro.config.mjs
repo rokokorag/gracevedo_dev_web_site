@@ -60,7 +60,9 @@ export default defineConfig({
         defaultLocale: "en",
         locales: { en: "en-US", es: "es-MX" },
       },
-      filter: (page) => !page.includes("/404"),
+      // 404s and the "buy me a coffee" pages (shared only by link) stay out.
+      filter: (page) =>
+        !page.includes("/404") && !page.includes("/buy-me-a-coffee/"),
     }),
     {
       // Astro only emits the root 404 as `404.html`; hosts look for the nearest

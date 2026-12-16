@@ -8,10 +8,12 @@ import {
 
 interface Props {
   lang: Locale;
+  // Path after the locale prefix, so each link leads to the same page in the other language.
+  path?: string;
   class?: string;
 }
 
-const { lang, class: className } = Astro.props;
+const { lang, path = "", class: className } = Astro.props;
 const t = useTranslations(lang);
 ---
 
@@ -26,7 +28,7 @@ const t = useTranslations(lang);
   {
     locales.map((l) => (
       <a
-        href={localeUrl(l)}
+        href={localeUrl(l, path)}
         hreflang={l}
         lang={l}
         aria-current={l === lang ? "true" : undefined}

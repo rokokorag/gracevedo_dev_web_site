@@ -220,6 +220,64 @@
     "home": "Back to home",
     "contact": "Contact me"
   },
+  "support": {
+    "metaTitle": "Buy me a coffee",
+    "eyebrow": "Support my photography",
+    "title": "Buy me a *coffee*.",
+    "voluntary": "The photos are and will stay free, whether you contribute or not. Any contribution is completely voluntary, and I'm truly grateful for it 🙏🏼.",
+    "album": {
+      "cta": "See the photos",
+      "source": "Google Photos album"
+    },
+    "amounts": {
+      "title": "Suggested amounts",
+      "note": "Or any amount you like: every contribution helps.",
+      "currency": "MXN"
+    },
+    "codi": {
+      "title": "With CoDi",
+      "text": "Scan the code from your banking app.",
+      "qrAlt": "CoDi QR code to send a contribution to Rodrigo Acevedo",
+      "enlarge": "View larger",
+      "download": "Download QR",
+      "close": "Close",
+      "dialogTitle": "CoDi QR code",
+      "steps": [
+        "Open your bank's app and go to its CoDi option.",
+        "Scan the code. On your phone, download it and pick the image from your gallery.",
+        "Check that the recipient is Rodrigo Acevedo, enter any amount you like and confirm."
+      ],
+      "requirement": "You need CoDi enabled in your banking app.",
+      "unavailable": "The CoDi QR code will be available very soon. In the meantime you can use SPEI."
+    },
+    "spei": {
+      "title": "With an SPEI transfer",
+      "text": "From any Mexican bank's app or online banking, send a transfer with these details.",
+      "bank": "Bank",
+      "beneficiary": "Beneficiary",
+      "clabe": "CLABE",
+      "concept": "Suggested reference",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copiedClabe": "CLABE copied to the clipboard.",
+      "copiedConcept": "Reference copied to the clipboard.",
+      "copyFailed": "Couldn't copy. Select the text and copy it manually."
+    },
+    "privacy": "This page doesn't process or confirm payments and doesn't store any of your data: your contribution goes straight from your bank to mine.",
+    "thanks": "Thank you for supporting my *work*.",
+    "campaigns": {
+      "posada-corgi-secta": {
+        "name": "Posada Corgi Secta",
+        "intro": [
+          "Hi, Corgi Secta community! What a lovely posada: reindeer antlers, plenty of wagging tails and corgis posing like pros. I loved capturing those moments, and after the party I took the time to pick and develop every photo with care, so you have a lovely keepsake of your furry friends.",
+          "If you enjoyed the photos and feel like supporting my work, you can buy me a coffee. It helps me pay for the online storage where the albums live and subscriptions like Lightroom, among other tools I use to develop the photos."
+        ],
+        "description": "Free photos from the Posada Corgi Secta. If you liked them, you can buy me a coffee via CoDi or SPEI. Completely voluntary.",
+        "photoAlt": "Corgi wearing a red reindeer antler headband, looking at the camera with its paws on a volcanic rock",
+        "albumNote": "Every photo from the posada, in high resolution and free to download."
+      }
+    }
+  },
   "footer": {
     "rights": "All rights reserved.",
     "builtWith": "Built with Astro & Tailwind CSS."
