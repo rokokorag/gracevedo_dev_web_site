@@ -24,7 +24,7 @@ export const bank = {
 };
 
 // Suggested amounts in MXN; the visitor can always send any amount.
-export const suggestedAmounts = [50, 75, 100];
+export const suggestedAmounts = [75, 100, 125];
 
 export type CampaignId = keyof Translations["support"]["campaigns"];
 
