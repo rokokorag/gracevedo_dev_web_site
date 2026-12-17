@@ -37,7 +37,7 @@ export const campaigns: {
   // "YYYY-MM"
   date: string;
   albumUrl: string;
-  // Card photo; also cropped to 1200x630 for the Open Graph preview.
+  // Card photo; also cropped to 1.91:1 (up to 1200px wide) for Open Graph.
   image: ImageMetadata;
   // Suggested SPEI concept, kept short because banks limit its length.
   concept: string;
